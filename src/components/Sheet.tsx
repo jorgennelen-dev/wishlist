@@ -7,6 +7,8 @@ type Props = {
   children: ReactNode;
   /** Prevent closing (e.g. while a request is running). */
   locked?: boolean;
+  /** No padding or title row: content goes edge to edge (the title is still announced). */
+  bare?: boolean;
 };
 
 /**
@@ -14,7 +16,7 @@ type Props = {
  * backdrop close it, and focus returns to the opener. Bottom sheet on
  * phones, centred card on wider screens.
  */
-export function Sheet({ open, onClose, title, children, locked = false }: Props) {
+export function Sheet({ open, onClose, title, children, locked = false, bare = false }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -35,7 +37,8 @@ export function Sheet({ open, onClose, title, children, locked = false }: Props)
     <dialog
       ref={ref}
       className="layer"
-      aria-labelledby={titleId}
+      aria-labelledby={bare ? undefined : titleId}
+      aria-label={bare ? title : undefined}
       onCancel={(e) => {
         e.preventDefault();
         if (!locked) onClose();
@@ -53,7 +56,23 @@ export function Sheet({ open, onClose, title, children, locked = false }: Props)
           if (e.target === e.currentTarget && !locked) onClose();
         }}
       >
-        <div className="panel max-h-[92dvh] w-full overflow-y-auto rounded-t-[22px] bg-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl sm:max-w-md sm:rounded-[22px] sm:pb-6 sm:pt-6">
+        {bare ? (
+          <div className="panel relative max-h-[94dvh] w-full overflow-y-auto overscroll-contain rounded-t-[22px] bg-surface pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-lg sm:rounded-[22px] sm:pb-0">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={locked}
+              className="absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-white/90 text-ink shadow-md backdrop-blur hover:bg-white"
+              aria-label="Close"
+            >
+              <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+            </button>
+            {children}
+          </div>
+        ) : (
+        <div className="panel max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-[22px] bg-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl sm:max-w-md sm:rounded-[22px] sm:pb-6 sm:pt-6">
           <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-rule sm:hidden" aria-hidden="true" />
           <div className="mb-4 flex items-start justify-between gap-4">
             <h2 id={titleId} className="condensed text-[1.35rem] font-bold leading-tight text-ink">
@@ -73,6 +92,7 @@ export function Sheet({ open, onClose, title, children, locked = false }: Props)
           </div>
           {children}
         </div>
+        )}
       </div>
     </dialog>
   );

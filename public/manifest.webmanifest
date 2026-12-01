@@ -1,0 +1,14 @@
+{
+  "name": "Jorgen’s Wishlist 2026",
+  "short_name": "Wishlist",
+  "description": "Reserve a gift from Jorgen’s wishlist so nobody buys the same thing twice.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF1F3",
+  "theme_color": "#EEF1F3",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

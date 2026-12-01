@@ -41,10 +41,12 @@ type FormProps = {
   gifts: Gift[];
   onClose: () => void;
   notify: (m: string) => void;
+  /** Called with the gift's id after a successful save. */
+  onSaved?: (giftId: string) => void;
 };
 
 /** Add or edit a gift: photo, name, category, link. Everything else is optional. */
-export function GiftForm({ client, draft, gifts, onClose, notify }: FormProps) {
+export function GiftForm({ client, draft, gifts, onClose, notify, onSaved }: FormProps) {
   const [d, setD] = useState<GiftDraft | null>(draft);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -104,6 +106,7 @@ export function GiftForm({ client, draft, gifts, onClose, notify }: FormProps) {
     setBusy(false);
     if (err || !data?.length) return setError(err?.message ?? 'Not saved. Sign in again as the owner.');
     notify(d.id ? 'Saved' : `Added “${row.title}”`);
+    onSaved?.((data[0] as { id: string }).id);
     if (again) {
       setD({ ...newDraft([...gifts, { sort_order: row.sort_order } as Gift], row.category) });
       setPasteLink(false);
@@ -300,9 +303,20 @@ export function DeleteGift({ client, gift, onClose, onDeleted }: DeleteProps) {
   async function go() {
     if (!gift) return;
     setBusy(true);
-    const { data, error: err } = await client.from('gifts').delete().eq('id', gift.id).select();
+    let ok = false;
+    let msg: string | undefined;
+    const { data, error: err } = await client.rpc('admin_remove_gift', { p_gift_id: gift.id });
+    if (err?.code === 'PGRST202') {
+      // Database without the trash functions yet: plain delete.
+      const r = await client.from('gifts').delete().eq('id', gift.id).select();
+      ok = !r.error && !!r.data?.length;
+      msg = r.error?.message;
+    } else {
+      ok = !err && !!data?.ok;
+      msg = err?.message;
+    }
     setBusy(false);
-    if (err || !data?.length) return setError(err?.message ?? 'Not removed. Sign in again as the owner.');
+    if (!ok) return setError(msg ?? 'Not removed. It may already be gone.');
     onDeleted(gift);
     onClose();
   }
@@ -321,14 +335,9 @@ export function DeleteGift({ client, gift, onClose, onDeleted }: DeleteProps) {
             <p className="font-semibold leading-snug">{gift.title}</p>
           </div>
           <p className="mt-3">
-            {gift.reservation ? (
-              <>
-                {gift.reservation.reserved_by} has reserved this. Removing it also removes the reservation, and that can’t be
-                undone.
-              </>
-            ) : (
-              <>It disappears from the wishlist for everyone. You can undo right after.</>
-            )}
+            It disappears from the wishlist for everyone
+            {gift.reservation ? <>, together with {gift.reservation.reserved_by}’s reservation</> : null}. You can undo right
+            after.
           </p>
           <p role="alert" className="mt-3 min-h-5 text-danger">
             {error}
@@ -347,9 +356,15 @@ export function DeleteGift({ client, gift, onClose, onDeleted }: DeleteProps) {
   );
 }
 
-/** Puts a just-removed gift back (same id). Reservations are not restored. */
+/**
+ * Puts a removed gift back from the server-side trash, with its reservation
+ * and release code if it had one (kept for 30 days).
+ */
 export async function restoreGift(client: SupabaseClient, g: Gift) {
-  const { error } = await client.from('gifts').insert({
+  const { data, error } = await client.rpc('admin_restore_gift', { p_gift_id: g.id });
+  if (error?.code !== 'PGRST202') return !error && !!data?.ok;
+  // Database without the trash functions yet: re-insert the gift only.
+  const r = await client.from('gifts').insert({
     id: g.id,
     title: g.title,
     category: g.category,
@@ -358,5 +373,5 @@ export async function restoreGift(client: SupabaseClient, g: Gift) {
     image_url: g.image_url,
     sort_order: g.sort_order,
   });
-  return !error;
+  return !r.error;
 }

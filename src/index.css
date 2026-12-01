@@ -93,6 +93,14 @@
   }
 }
 
+/* Sticky toolbar: slides away on phones while scrolling down. */
+.toolbar {
+  transition: transform 260ms var(--ease-out-quint);
+}
+.toolbar-hidden {
+  transform: translateY(-105%);
+}
+
 /* Header photo stack */
 .collage {
   transition: rotate 300ms var(--ease-out-quint), scale 300ms var(--ease-out-quint);

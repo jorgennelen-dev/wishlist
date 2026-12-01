@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CategoryIcon, lookFor } from '../lib/categories';
-import { Sheet } from './Sheet';
 
 export type StatusFilter = 'all' | 'available' | 'reserved';
 
@@ -15,165 +14,136 @@ type Props = {
   counts: Record<StatusFilter, number>;
 };
 
+/**
+ * Sticky search + one scrollable row of filter pills (status, then
+ * categories). On phones it slides away while scrolling down and comes
+ * back on the slightest scroll up, so the photos get the whole screen.
+ */
 export function Toolbar(props: Props) {
   const { query, onQuery, status, onStatus, category, onCategory, categories, counts } = props;
-  const [sheet, setSheet] = useState(false);
+  const hidden = useHideOnScroll();
+  const railRef = useRef<HTMLDivElement>(null);
+
+  // Keep the selected category pill in view.
+  useEffect(() => {
+    const el = railRef.current?.querySelector<HTMLElement>('[data-selected="true"]');
+    el?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [category]);
 
   return (
-    <div className="sticky top-0 z-20 -mx-5 border-b border-rule/80 bg-paper/92 px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md supports-[backdrop-filter]:bg-paper/80 sm:mx-0 sm:rounded-b-2xl sm:px-0">
-      <div className="flex gap-2">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">Search gifts</span>
-          <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true">
-            <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M16 16l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-            placeholder="Search gifts"
-            enterKeyHint="search"
-            autoComplete="off"
-            className="h-12 w-full rounded-xl border border-rule bg-surface pl-11 pr-11 text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-3 focus:ring-action/20 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => onQuery('')}
-              className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-paper"
-              aria-label="Clear search"
-            >
-              <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              </svg>
-            </button>
-          )}
-        </label>
-        <button
-          type="button"
-          onClick={() => setSheet(true)}
-          className={`relative inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-[0.9375rem] font-semibold ${
-            category ? 'border-ink bg-ink text-white' : 'border-rule bg-surface text-ink'
-          }`}
-          aria-haspopup="dialog"
-        >
-          <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
-            <path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          <span className="max-[359px]:sr-only">{category ? 'Filtered' : 'Categories'}</span>
-        </button>
-      </div>
-
-      <div role="radiogroup" aria-label="Show" className="mt-2.5 grid grid-cols-3 gap-1 rounded-xl bg-rule/55 p-1">
-        {(['all', 'available', 'reserved'] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="radio"
-            aria-checked={status === s}
-            onClick={() => onStatus(s)}
-            className={`min-h-10 rounded-[10px] px-2 text-[0.9375rem] font-semibold transition-colors ${
-              status === s ? 'bg-surface text-ink shadow-sm' : 'text-ink-3 hover:text-ink'
-            }`}
-          >
-            {s === 'all' ? 'All' : s === 'available' ? 'Available' : 'Reserved'}
-            <span className="ml-1 font-medium tabular-nums text-muted">{counts[s]}</span>
-          </button>
-        ))}
-      </div>
-
-      {category && (
-        <div className="mt-2.5 flex items-center gap-2">
-          <span className="text-[0.9375rem] text-muted">Showing</span>
+    <div
+      className={`toolbar sticky top-0 z-20 -mx-5 border-b border-rule/70 bg-paper/88 px-5 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md sm:mx-0 sm:rounded-b-2xl sm:px-0 ${
+        hidden ? 'toolbar-hidden' : ''
+      }`}
+    >
+      <label className="relative block">
+        <span className="sr-only">Search gifts</span>
+        <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M16 16l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          placeholder="Search gifts"
+          enterKeyHint="search"
+          autoComplete="off"
+          className="h-11 w-full rounded-xl border border-rule bg-surface pl-11 pr-11 text-ink placeholder:text-muted focus:border-action focus:outline-none focus:ring-3 focus:ring-action/20 sm:h-12 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {query && (
           <button
             type="button"
-            onClick={() => onCategory(null)}
-            className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full bg-ink py-1 pl-3 pr-2 text-[0.9375rem] font-semibold text-white"
-            aria-label={`Remove filter: ${category}`}
+            onClick={() => onQuery('')}
+            className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-paper"
+            aria-label="Clear search"
           >
-            <span className="truncate">{category}</span>
-            <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
-              <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
             </svg>
           </button>
-        </div>
-      )}
+        )}
+      </label>
 
-      <Sheet open={sheet} onClose={() => setSheet(false)} title="Categories">
-        <ul className="-mx-2 grid gap-1">
-          <CategoryOption
-            label="All categories"
-            sub={`${categories.reduce((n, c) => n + c.count, 0)} gifts`}
-            selected={category === null}
-            onClick={() => {
-              onCategory(null);
-              setSheet(false);
-            }}
-          />
-          {categories.map((c) => (
-            <CategoryOption
-              key={c.name}
-              label={c.name}
-              sub={`${c.available} of ${c.count} available`}
-              category={c.name}
-              selected={category === c.name}
-              onClick={() => {
-                onCategory(c.name);
-                setSheet(false);
-              }}
-            />
+      <div ref={railRef} className="rail no-scrollbar -mx-5 mt-2.5 flex gap-2 overflow-x-auto px-5 pb-0.5 sm:mx-0 sm:px-0 lg:flex-wrap lg:overflow-visible">
+        <div role="radiogroup" aria-label="Show" className="flex shrink-0 gap-1 rounded-full bg-rule/60 p-1">
+          {(['all', 'available', 'reserved'] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="radio"
+              aria-checked={status === s}
+              onClick={() => onStatus(s)}
+              className={`h-8 shrink-0 rounded-full px-3 text-[0.875rem] font-semibold transition-colors ${
+                status === s ? 'bg-surface text-ink shadow-sm' : 'text-ink-3 hover:text-ink'
+              }`}
+            >
+              {s === 'all' ? 'All' : s === 'available' ? 'Available' : 'Reserved'}
+              <span className="ml-1 font-medium tabular-nums text-muted">{counts[s]}</span>
+            </button>
           ))}
-        </ul>
-      </Sheet>
+        </div>
+
+        <span className="my-1.5 w-px shrink-0 bg-rule lg:hidden" aria-hidden="true" />
+
+        <div role="group" aria-label="Categories" className="flex gap-2 lg:contents">
+          {categories.map((c) => {
+            const on = category === c.name;
+            const look = lookFor(c.name);
+            return (
+              <button
+                key={c.name}
+                type="button"
+                data-selected={on}
+                aria-pressed={on}
+                onClick={() => onCategory(on ? null : c.name)}
+                className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-3.5 text-[0.875rem] font-semibold transition-colors ${
+                  on ? 'border-ink bg-ink text-white' : 'border-rule bg-surface text-ink hover:border-ink-3/40'
+                }`}
+              >
+                <span
+                  className="grid size-7 place-items-center rounded-full"
+                  style={on ? { background: 'rgb(255 255 255 / 0.14)' } : { background: look.bg, color: look.fg }}
+                >
+                  <CategoryIcon category={c.name} className="size-4" />
+                </span>
+                {c.name}
+                {on && (
+                  <svg viewBox="0 0 24 24" className="-mr-1 size-4" aria-hidden="true">
+                    <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
 
-function CategoryOption({
-  label,
-  sub,
-  category,
-  selected,
-  onClick,
-}: {
-  label: string;
-  sub: string;
-  category?: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  const look = category ? lookFor(category) : null;
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onClick}
-        aria-pressed={selected}
-        className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-2 py-2 text-left ${selected ? 'bg-paper' : 'hover:bg-paper/70'}`}
-      >
-        <span
-          className="grid size-10 shrink-0 place-items-center rounded-[11px]"
-          style={look ? { background: look.bg, color: look.fg } : { background: 'var(--color-ink)', color: 'white' }}
-        >
-          {category ? (
-            <CategoryIcon category={category} className="size-5" />
-          ) : (
-            <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
-              <path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-            </svg>
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-ink">{label}</span>
-          <span className="block text-[0.875rem] text-muted">{sub}</span>
-        </span>
-        {selected && (
-          <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-action" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        )}
-      </button>
-    </li>
-  );
+/** True while the user scrolls down on a phone (past the header). */
+function useHideOnScroll() {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    let last = window.scrollY;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const dy = y - last;
+        if (!mq.matches || y < 420 || document.activeElement?.tagName === 'INPUT') setHidden(false);
+        else if (dy > 6) setHidden(true);
+        else if (dy < -6) setHidden(false);
+        last = y;
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  return hidden;
 }

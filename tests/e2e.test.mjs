@@ -176,7 +176,7 @@ await step('release from another device with the code', async () => {
   cleanup.splice(cleanup.findIndex((c) => c[0] === G3.id), 1);
 });
 
-await step('search, status filter, category sheet and empty state', async () => {
+await step('search, status filter, category pills and empty state', async () => {
   const search = A.getByRole('searchbox', { name: 'Search gifts' });
   await search.fill('synth');
   await A.waitForTimeout(150);
@@ -188,11 +188,11 @@ await step('search, status filter, category sheet and empty state', async () => 
   await A.getByRole('button', { name: 'Show all gifts' }).click();
   await countIs(A.locator('main li'), all.length);
 
-  await A.getByRole('button', { name: 'Categories' }).click();
-  await A.screenshot({ path: SHOTS + 'category-sheet.png' });
-  await A.getByRole('dialog').getByRole('button', { name: /Music production/ }).click();
-  await countIs(A.locator('main section'), 1);
-  await A.getByRole('button', { name: 'Remove filter: Music production' }).click();
+  const pill = A.getByRole('group', { name: 'Categories' }).getByRole('button', { name: /Music production/ });
+  await pill.click();
+  await countIs(A.locator('main section[aria-labelledby]'), 1);
+  await A.screenshot({ path: SHOTS + 'category-filter.png' });
+  await pill.click(); // tapping the selected pill clears the filter
 
   await A.getByRole('radio', { name: /Reserved/ }).click();
   await countIs(A.locator('main li'), all.filter((g) => g.reservation).length + 1); // + G2 from the race test

@@ -1,7 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { Gift } from '../lib/types';
 import { CategoryIcon, lookFor } from '../lib/categories';
-import { btn } from './Sheet';
 
 type Props = {
   gift: Gift;
@@ -27,7 +26,7 @@ function GiftCardInner({ gift, mine, owner, onReserve, onRelease, onOpen, onEdit
 
   return (
     <li
-      className={`card group flex min-w-0 flex-col overflow-hidden rounded-[18px] border bg-surface ${
+      className={`card group flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface sm:rounded-[18px] ${
         reserved ? 'border-rule/70' : 'border-rule'
       }`}
     >
@@ -46,31 +45,17 @@ function GiftCardInner({ gift, mine, owner, onReserve, onRelease, onOpen, onEdit
       </button>
 
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h3 className={`line-clamp-2 text-[0.9875rem] font-semibold leading-snug sm:text-[1.0625rem] ${reserved ? 'text-ink-3' : 'text-ink'}`}>
+        <h3 className={`line-clamp-2 text-[0.9375rem] font-semibold leading-snug sm:text-[1.0625rem] ${reserved ? 'text-ink-3' : 'text-ink'}`}>
           {gift.title}
         </h3>
         {gift.description && (
-          <p className="mt-1 line-clamp-2 text-[0.875rem] leading-snug text-muted sm:text-[0.9375rem]">{gift.description}</p>
-        )}
-        {gift.url && (
-          <a
-            href={gift.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="-ml-1 mt-1 inline-flex min-h-10 w-fit items-center gap-1.5 rounded-lg px-1 text-[0.875rem] font-semibold text-action underline-offset-4 hover:underline sm:text-[0.9375rem]"
-          >
-            Where to buy
-            <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-              <path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 01-1 1H6a1 1 0 01-1-1V8a1 1 0 011-1h4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className="sr-only">(opens a new tab)</span>
-          </a>
+          <p className="mt-1 line-clamp-2 hidden text-[0.9375rem] leading-snug text-muted sm:block">{gift.description}</p>
         )}
 
-        <div className="mt-auto pt-2.5">
+        <div className="mt-auto pt-3">
           {reserved ? (
-            <div className="grid gap-1 sm:flex sm:items-center sm:justify-between sm:gap-3">
-              <p className="flex min-h-10 min-w-0 items-center gap-1.5 text-[0.875rem] font-semibold text-ink-3 sm:text-[0.9375rem]">
+            <div className="flex min-h-11 items-center gap-1">
+              <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-3 sm:text-[0.9375rem]">
                 <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-ok" aria-hidden="true">
                   <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -82,17 +67,38 @@ function GiftCardInner({ gift, mine, owner, onReserve, onRelease, onOpen, onEdit
               <button
                 type="button"
                 onClick={() => onRelease(gift)}
-                className={`${btn.quiet} -ml-3 w-fit shrink-0 sm:ml-0 ${mine ? '' : 'text-muted'}`}
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-[0.8125rem] font-semibold hover:bg-action/8 sm:px-3 sm:text-[0.9375rem] ${mine ? 'text-action' : 'text-muted'}`}
                 aria-label={`Release reservation for ${gift.title}`}
               >
                 Release
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => onReserve(gift)} className={btn.primary}>
-              Reserve
-              <span className="sr-only">{gift.title}</span>
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => onReserve(gift)}
+                className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl bg-action px-2 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-action-press active:bg-action-press sm:min-h-12 sm:text-[1.0625rem]"
+              >
+                Reserve
+                <span className="sr-only">{gift.title}</span>
+              </button>
+              {gift.url && (
+                <a
+                  href={gift.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="grid size-11 shrink-0 place-items-center rounded-xl border border-rule text-ink-3 transition-colors hover:border-action/40 hover:text-action max-[359px]:hidden sm:size-12"
+                  aria-label={`Where to buy ${gift.title} (opens a new tab)`}
+                  title="Where to buy"
+                >
+                  <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
+                    <path d="M5 7h14l-1.4 9.2a2 2 0 01-2 1.8H8.4a2 2 0 01-2-1.8z" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+                    <path d="M9 10V6a3 3 0 016 0v4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+                  </svg>
+                </a>
+              )}
+            </div>
           )}
         </div>
 
@@ -125,7 +131,7 @@ export function Photo({ gift, dim = false, className = 'aspect-square sm:aspect-
   return (
     <span
       className={`relative block w-full overflow-hidden ${className} ${dim ? 'opacity-55 grayscale-[45%]' : ''}`}
-      style={{ background: `linear-gradient(135deg, ${look.bg} 0%, #ffffff 120%)`, color: look.fg }}
+      style={{ background: showImage && fit === 'contain' ? undefined : `linear-gradient(135deg, ${look.bg} 0%, #ffffff 120%)`, color: look.fg }}
     >
       {showImage ? (
         <>

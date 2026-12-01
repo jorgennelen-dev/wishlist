@@ -14,6 +14,9 @@ import { btn } from './components/Sheet';
 import { DeleteGift, GiftForm, draftFrom, newDraft, restoreGift, type GiftDraft } from './components/GiftEditor';
 import { GiftDetail, PhotoCreditsSheet } from './components/GiftDetail';
 import { photoCredits } from './lib/photoCredits';
+import { SUGGESTIONS_LIVE } from './lib/features';
+import { SuggestDialog } from './components/SuggestDialog';
+import { usePendingIdeas } from './hooks/usePendingIdeas';
 
 const client = createVisitorClient();
 // Only used when the owner is signed in on this browser (via /admin/).
@@ -39,7 +42,10 @@ export default function App() {
   const [draft, setDraft] = useState<GiftDraft | null>(null);
   const [removeTarget, setRemoveTarget] = useState<Gift | null>(null);
   const [credits, setCredits] = useState(false);
+  const [suggest, setSuggest] = useState(false);
   const { owner } = useOwner(ownerClient);
+  const pendingIdeas = usePendingIdeas(SUGGESTIONS_LIVE && owner ? ownerClient : null);
+  const onSuggest = SUGGESTIONS_LIVE && !configError ? () => setSuggest(true) : undefined;
   const toastTimer = useRef<number | undefined>(undefined);
   const q = useDeferredValue(query);
 
@@ -121,7 +127,7 @@ export default function App() {
   const hasCredits = !!gifts?.some((g) => g.image_url && photoCredits[g.image_url]);
 
   function onDeleted(g: Gift) {
-    if (g.reservation || !ownerClient) return notify(`Removed “${g.title}”`);
+    if (!ownerClient) return notify(`Removed “${g.title}”`);
     notify(`Removed “${g.title}”`, {
       label: 'Undo',
       run: async () => {
@@ -142,7 +148,7 @@ export default function App() {
     <div className="mx-auto w-full max-w-[72rem] px-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8">
       <div className="lg:flex lg:items-end lg:gap-12">
         <div className="max-w-[44rem] lg:flex-1">
-          <Header gifts={gifts} live={live} />
+          <Header gifts={gifts} live={live} onSuggest={onSuggest} />
         </div>
         {gifts && <Collage gifts={gifts} onOpen={onOpen} />}
       </div>
@@ -166,6 +172,11 @@ export default function App() {
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-action/25 bg-action/6 px-4 py-2.5 text-[0.9375rem]">
               <span className="font-semibold text-ink">Owner mode</span>
               <span className="text-ink-3">Edit or remove any gift right on its card.</span>
+              {pendingIdeas > 0 && (
+                <a href="admin/?tab=ideas" className="inline-flex items-center gap-1.5 rounded-full bg-sticker px-2.5 py-0.5 font-semibold text-ink">
+                  {pendingIdeas} new gift {pendingIdeas === 1 ? 'idea' : 'ideas'}
+                </a>
+              )}
               <a href="admin/" className="ml-auto font-semibold text-action underline-offset-4 hover:underline">
                 Owner area
               </a>
@@ -221,8 +232,8 @@ export default function App() {
             )}
 
             {sections.map((s) => (
-              <section key={s.name} className="mb-8" aria-labelledby={`cat-${slug(s.name)}`}>
-                <h2 id={`cat-${slug(s.name)}`} className="mb-3 flex items-center gap-2.5 px-0.5">
+              <section key={s.name} className="mb-7 sm:mb-9" aria-labelledby={`cat-${slug(s.name)}`}>
+                <h2 id={`cat-${slug(s.name)}`} className="mb-2.5 flex items-center gap-2.5 px-0.5 sm:mb-3">
                   <span
                     className="grid size-7 place-items-center rounded-lg"
                     style={{ background: lookFor(s.name).bg, color: lookFor(s.name).fg }}
@@ -249,6 +260,17 @@ export default function App() {
                 </ul>
               </section>
             ))}
+            {onSuggest && gifts && gifts.length > 0 && (
+              <section className="mb-8 flex flex-col items-start gap-3 rounded-2xl border border-dashed border-ink-3/30 bg-surface/60 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="condensed text-[1.25rem] font-bold text-ink">Got a better idea?</p>
+                  <p className="text-[0.9375rem] text-muted">Suggest a gift. Jorgen decides if it goes on the list.</p>
+                </div>
+                <button type="button" onClick={onSuggest} className={`${btn.secondary} sm:w-auto`}>
+                  Suggest a gift
+                </button>
+              </section>
+            )}
           </main>
 
           <footer className={`mt-6 border-t border-rule pt-6 text-[0.9375rem] text-muted ${owner ? 'pb-24' : ''}`}>
@@ -303,6 +325,7 @@ export default function App() {
         onChanged={patchReservation}
         notify={say}
       />
+      {onSuggest && <SuggestDialog client={client} open={suggest} onClose={() => setSuggest(false)} />}
       {gifts && <PhotoCreditsSheet open={credits} onClose={() => setCredits(false)} gifts={gifts} />}
       {ownerClient && owner && gifts && (
         <>

@@ -17,9 +17,10 @@ A mobile-first shared wishlist. Visitors open the link, tap **Reserve**, type th
 2. **Account** tab → change the password the first time you sign in.
 3. Go back to the wishlist itself: while signed in it shows **Owner mode**.
    - **Add gift** (round button, bottom right): photo, name, category chip. Everything else is optional. **Add and start another** keeps the form open for the next one.
-   - **Edit** / **Remove** sit on every card. Remove asks once and offers **Undo** right after (only for gifts nobody reserved; a reservation can’t be brought back).
+   - **Edit** / **Remove** sit on every card. Remove asks once and offers **Undo** right after. Undo also brings back the reservation and its release code. Removed gifts stay in a server-side trash (`gift_trash`) for 30 days.
    - Photos: **Choose photo** opens the camera or gallery on a phone. The photo is shrunk to 1400 px and stored in the Supabase Storage bucket `gift-photos`. **Paste photo link** works too.
    - An empty **Where to buy** links to a shopping search for the gift’s name.
+   - **Gift ideas** (once switched on, see below): visitors tap **Suggest a gift**; you get an email and an **Ideas** tab in `/admin/`. **Accept** opens Add gift pre-filled; **Deny** files it away (**Reconsider** brings it back).
 4. **Gifts** tab in `/admin/` does the same from a list with thumbnails and a search box.
    - Removing a gift also removes its reservation.
    - **Categories** → **Rename** renames a category on every gift at once. Renaming to an existing name merges the two.
@@ -48,6 +49,7 @@ Authentication → Sign In / Providers → turn off **Allow new users to sign up
 Schema, policies and functions: [`supabase/migrations/20261201150000_wishlist_schema.sql`](supabase/migrations/20261201150000_wishlist_schema.sql).
 Initial 48 gifts: [`supabase/migrations/20261201150100_seed_gifts.sql`](supabase/migrations/20261201150100_seed_gifts.sql).
 Photo uploads (owner-only bucket): [`supabase/migrations/20261201190000_gift_photos_bucket.sql`](supabase/migrations/20261201190000_gift_photos_bucket.sql).
+Not yet applied to the live database (waiting for approval): `20261201200000_gift_trash_undo.sql` (Undo that restores reservations), `20261201201000_gift_suggestions.sql` and `20261201202000_suggestion_email.sql`. After applying them, set `SUGGESTIONS_LIVE = true` in `src/lib/features.ts` and store the notification address with `insert into private.settings (key, value) values ('notify_email', '…')`. The first suggestion triggers FormSubmit’s one-time “Activate form” email.
 Starter photos: 30 product photos from Wikimedia Commons ([`20261201190100_gift_photos_seed.sql`](supabase/migrations/20261201190100_gift_photos_seed.sql)); attribution in [`src/lib/photoCredits.ts`](src/lib/photoCredits.ts), shown on the site under **Photo credits**.
 
 ---

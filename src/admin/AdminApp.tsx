@@ -5,6 +5,9 @@ import { useWishlist } from '../hooks/useWishlist';
 import { CategoryIcon, lookFor } from '../lib/categories';
 import type { Gift } from '../lib/types';
 import { Sheet, Spinner, btn, field } from '../components/Sheet';
+import { SUGGESTIONS_LIVE } from '../lib/features';
+import { usePendingIdeas } from '../hooks/usePendingIdeas';
+import { shoppingSearch } from '../lib/photos';
 import { DeleteGift, GiftForm, draftFrom, newDraft, restoreGift, type GiftDraft } from '../components/GiftEditor';
 
 const client = createAdminClient();
@@ -115,11 +118,17 @@ function Login() {
 
 // ------------------------------------------------------------------ dashboard
 
-type Tab = 'gifts' | 'reservations' | 'account';
+type Tab = 'gifts' | 'ideas' | 'reservations' | 'account';
+
+const initialTab = (): Tab => {
+  const t = new URLSearchParams(window.location.search).get('tab');
+  return t === 'ideas' && SUGGESTIONS_LIVE ? 'ideas' : t === 'reserved' ? 'reservations' : 'gifts';
+};
 
 function Dashboard({ email }: { email: string }) {
   const { gifts, error, reload } = useWishlist(client);
-  const [tab, setTab] = useState<Tab>('gifts');
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const pendingIdeas = usePendingIdeas(SUGGESTIONS_LIVE ? client : null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -133,10 +142,11 @@ function Dashboard({ email }: { email: string }) {
   return (
     <>
       <div role="tablist" aria-label="Sections" className="sticky top-0 z-20 -mx-5 mt-5 bg-paper/90 px-5 py-3 backdrop-blur-md sm:mx-0 sm:px-0">
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-rule/55 p-1">
+        <div className={`grid gap-1 rounded-xl bg-rule/55 p-1 ${SUGGESTIONS_LIVE ? 'grid-cols-4' : 'grid-cols-3'}`}>
           {(
             [
               ['gifts', `Gifts ${gifts?.length ?? ''}`],
+              ...(SUGGESTIONS_LIVE ? ([['ideas', pendingIdeas ? `Ideas ${pendingIdeas}` : 'Ideas']] as const) : []),
               ['reservations', `Reserved ${gifts ? reservedCount : ''}`],
               ['account', 'Account'],
             ] as const
@@ -170,6 +180,8 @@ function Dashboard({ email }: { email: string }) {
           </div>
         ) : tab === 'gifts' ? (
           <GiftsTab gifts={gifts} notify={setToast} />
+        ) : tab === 'ideas' ? (
+          <IdeasTab gifts={gifts} notify={setToast} />
         ) : tab === 'reservations' ? (
           <ReservationsTab gifts={gifts} notify={setToast} />
         ) : (
@@ -300,7 +312,7 @@ function GiftsTab({ gifts, notify }: { gifts: Gift[]; notify: (m: string) => voi
         onClose={() => setToDelete(null)}
         onDeleted={(g) => {
           notify(`Removed “${g.title}”`);
-          setUndo(g.reservation ? null : g);
+          setUndo(g);
         }}
       />
       <RenameCategory name={rename} onClose={() => setRename(null)} notify={notify} existing={categories.map(([n]) => n)} />
@@ -355,6 +367,157 @@ function RenameCategory({ name, existing, onClose, notify }: { name: string | nu
         </button>
       </form>
     </Sheet>
+  );
+}
+
+// ------------------------------------------------------------------ ideas
+
+type Idea = {
+  id: string;
+  title: string;
+  url: string | null;
+  note: string | null;
+  suggested_by: string;
+  status: 'pending' | 'accepted' | 'denied';
+  gift_id: string | null;
+  created_at: string;
+  decided_at: string | null;
+};
+
+function IdeasTab({ gifts, notify }: { gifts: Gift[]; notify: (m: string) => void }) {
+  const [ideas, setIdeas] = useState<Idea[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<GiftDraft | null>(null);
+  const [accepting, setAccepting] = useState<Idea | null>(null);
+  const [showDecided, setShowDecided] = useState(false);
+  const fmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const { data, error: err } = await client.from('gift_suggestions').select('*').order('created_at', { ascending: false }).limit(300);
+      if (!alive) return;
+      if (err) setError('Gift ideas could not be loaded.');
+      else {
+        setError(null);
+        setIdeas(data as Idea[]);
+      }
+    };
+    load();
+    const ch = client
+      .channel('ideas-list')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'gift_suggestions' }, load)
+      .subscribe();
+    return () => {
+      alive = false;
+      client.removeChannel(ch);
+    };
+  }, []);
+
+  async function decide(idea: Idea, status: Idea['status'], giftId: string | null = null) {
+    const { error: err } = await client
+      .from('gift_suggestions')
+      .update({ status, gift_id: giftId, decided_at: status === 'pending' ? null : new Date().toISOString() })
+      .eq('id', idea.id);
+    if (err) return notify('Not saved. Try again.');
+    setIdeas((p) => p?.map((x) => (x.id === idea.id ? { ...x, status, gift_id: giftId } : x)) ?? p);
+  }
+
+  function accept(idea: Idea) {
+    setAccepting(idea);
+    setDraft({
+      ...newDraft(gifts),
+      title: idea.title,
+      url: idea.url && idea.url !== shoppingSearch(idea.title) ? idea.url : '',
+    });
+  }
+
+  if (error) return <Box><p className="text-danger">{error}</p></Box>;
+  if (!ideas) return <div className="grid place-items-center py-10 text-muted"><Spinner /></div>;
+
+  const pending = ideas.filter((i) => i.status === 'pending');
+  const decided = ideas.filter((i) => i.status !== 'pending');
+
+  return (
+    <>
+      <p className="text-muted">
+        Visitors can suggest gifts from the wishlist. You get an email for each new idea. Accept opens the Add gift form
+        with the idea filled in.
+      </p>
+
+      {pending.length === 0 ? (
+        <Box>
+          <p className="text-muted">No new ideas right now.</p>
+        </Box>
+      ) : (
+        <ul className="mt-4 grid gap-3">
+          {pending.map((i) => (
+            <li key={i.id} className="rounded-[18px] border border-rule bg-surface p-4">
+              <p className="text-[0.875rem] text-muted">
+                From <strong className="text-ink">{i.suggested_by}</strong> · {fmt.format(new Date(i.created_at))}
+              </p>
+              <p className="mt-1 text-[1.0625rem] font-semibold leading-snug">{i.title}</p>
+              {i.note && <p className="mt-1 text-ink-2">“{i.note}”</p>}
+              {i.url && (
+                <a href={i.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-10 max-w-full items-center gap-1 font-semibold text-action underline-offset-4 hover:underline">
+                  <span className="truncate">{i.url.replace(/^https?:\/\/(www\.)?/, '')}</span>
+                </a>
+              )}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" className={btn.primary} onClick={() => accept(i)}>
+                  Accept
+                </button>
+                <button type="button" className={btn.secondary} onClick={() => decide(i, 'denied')}>
+                  Deny
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {decided.length > 0 && (
+        <div className="mt-8">
+          <button type="button" className={`${btn.quiet} -ml-3`} onClick={() => setShowDecided((v) => !v)} aria-expanded={showDecided}>
+            {showDecided ? 'Hide' : 'Show'} decided ideas ({decided.length})
+          </button>
+          {showDecided && (
+            <ul className="mt-2 divide-y divide-rule overflow-hidden rounded-[18px] border border-rule bg-surface">
+              {decided.map((i) => (
+                <li key={i.id} className="flex items-center gap-3 px-4 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{i.title}</p>
+                    <p className="text-[0.875rem] text-muted">
+                      {i.status === 'accepted' ? 'Accepted' : 'Denied'} · from {i.suggested_by}
+                    </p>
+                  </div>
+                  {i.status === 'denied' && (
+                    <button type="button" className={`${btn.quiet} shrink-0`} onClick={() => decide(i, 'pending')}>
+                      Reconsider
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <GiftForm
+        client={client}
+        draft={draft}
+        gifts={gifts}
+        onClose={() => {
+          setDraft(null);
+          setAccepting(null);
+        }}
+        notify={notify}
+        onSaved={(giftId) => {
+          if (accepting) decide(accepting, 'accepted', giftId);
+          setAccepting(null);
+        }}
+      />
+    </>
   );
 }
 
