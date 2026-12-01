@@ -76,6 +76,33 @@
   transition: background-color 400ms var(--ease-out-quint), transform 400ms var(--ease-out-quint);
 }
 
+/* Gift cards: a gentle lift and photo zoom on devices that can hover. */
+.card {
+  transition: box-shadow 250ms var(--ease-out-quint), transform 250ms var(--ease-out-quint);
+}
+.photo {
+  transition: opacity 350ms ease-out, transform 600ms var(--ease-out-quint);
+}
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px -18px rgb(20 33 61 / 0.45);
+  }
+  .card:hover .photo {
+    transform: scale(1.04);
+  }
+}
+
+/* Header photo stack */
+.collage {
+  transition: rotate 300ms var(--ease-out-quint), scale 300ms var(--ease-out-quint);
+}
+.collage:hover {
+  rotate: 0deg;
+  scale: 1.05;
+  z-index: 5 !important;
+}
+
 /* Reserved sticker */
 .sticker {
   transform: rotate(-2.2deg);

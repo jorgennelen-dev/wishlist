@@ -1,0 +1,35 @@
+-- Product photos from Wikimedia Commons for 30 of the 48 starter gifts.
+-- Credits: src/lib/photoCredits.ts (shown on the site under “Photo credits”).
+-- Only fills gifts that have no photo yet.
+update public.gifts g set image_url = v.url from (values
+  ('Raspberry Pi 5 (8GB)', 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Raspberry_Pi_5_SBC.jpg/500px-Raspberry_Pi_5_SBC.jpg'),
+  ('Flipper Zero', 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Flipper_Zero.jpg/500px-Flipper_Zero.jpg'),
+  ('iFixit Pro Tech Toolkit', 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/IFixit_Pro_Tech_Toolkit_%2844656821384%29.png/500px-IFixit_Pro_Tech_Toolkit_%2844656821384%29.png'),
+  ('Samsung T7 Shield (2TB)', 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/SAMSUNG_PROTABLE_SSD_T7_SHIELD_4TB_FRONT_SIDE.jpg/500px-SAMSUNG_PROTABLE_SSD_T7_SHIELD_4TB_FRONT_SIDE.jpg'),
+  ('ESP32 development kit', 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/ESP32-C3_RISC-V_NodeMCU_board.jpg/500px-ESP32-C3_RISC-V_NodeMCU_board.jpg'),
+  ('Arduino UNO R4 WiFi', 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Arduino_Uno_R4_WiFi.webp/500px-Arduino_Uno_R4_WiFi.webp'),
+  ('HackRF One', 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Hackrf-one-img_0001.jpg/500px-Hackrf-one-img_0001.jpg'),
+  ('Digital USB microscope', 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Digital_USB_microscope.jpg/500px-Digital_USB_microscope.jpg'),
+  ('beyerdynamic DT 770 PRO', 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Beyerdynamic_DT_770_PRO_80_Ohm_-01.JPG/500px-Beyerdynamic_DT_770_PRO_80_Ohm_-01.JPG'),
+  ('Arturia MicroFreak', 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/MicroFreak.jpg/500px-MicroFreak.jpg'),
+  ('DJI Mini 4 Pro ND filter set', 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/2024_Filtry_ND-PL_Freewell_do_drona_DJI_Mini_4_Pro.jpg/500px-2024_Filtry_ND-PL_Freewell_do_drona_DJI_Mini_4_Pro.jpg'),
+  ('256GB high-speed microSD card', 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/2015_Karta_microSD_z_adapterem_SD.jpg/500px-2015_Karta_microSD_z_adapterem_SD.jpg'),
+  ('Insta360 X4', 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Insta360_X4_su_una_superficie_bianca.jpg/500px-Insta360_X4_su_una_superficie_bianca.jpg'),
+  ('Elgato Stream Deck MK.2', 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Huggle_Buttons_on_Stream_Deck.jpg/500px-Huggle_Buttons_on_Stream_Deck.jpg'),
+  ('Logitech MX Master 3S', 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Logitech_MX_Master_3S_HS10.jpg/500px-Logitech_MX_Master_3S_HS10.jpg'),
+  ('Wacom Intuos Pro', 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Wacom_Intuos_Pro.jpg/500px-Wacom_Intuos_Pro.jpg'),
+  ('LEGO Technic set', 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/LEGO_Technic_John_Deere_6130R.jpg/500px-LEGO_Technic_John_Deere_6130R.jpg'),
+  ('Leatherman Skeletool', 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Leatherman_Skeletool_CX_%2848710366388%29.jpg/500px-Leatherman_Skeletool_CX_%2848710366388%29.jpg'),
+  ('Climbing chalk bag', 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Chalk_bag_1.jpg/500px-Chalk_bag_1.jpg'),
+  ('Black Diamond Spot 400', 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Black_Diamond_Spot_on_Half_Dome_Helmet.JPG/500px-Black_Diamond_Spot_on_Half_Dome_Helmet.JPG'),
+  ('Anker 20,000mAh power bank', 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/Anker_power_bank_and_cable.jpg/500px-Anker_power_bank_and_cable.jpg'),
+  ('Bluetooth item tracker', 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Apple_AirTags_einrichten.jpg/500px-Apple_AirTags_einrichten.jpg'),
+  ('Magnetic wireless charging stand', 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/JUPW1107NP_MagSafe_15W_Wireless_Charging_Stand.jpg/500px-JUPW1107NP_MagSafe_15W_Wireless_Charging_Stand.jpg'),
+  ('Digital caliper', 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/2020_Suwmiarka_cyfrowa.jpg/500px-2020_Suwmiarka_cyfrowa.jpg'),
+  ('Smartphone mini thermal camera', 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/FLIR_One_Pro_Thermal_Camera_%2830418521478%29.jpg/500px-FLIR_One_Pro_Thermal_Camera_%2830418521478%29.jpg'),
+  ('Portable mini projector', 'https://upload.wikimedia.org/wikipedia/commons/3/33/AAXATech_P1_Pico_Projector_2009.jpg'),
+  ('Mechanical keyboard kit', 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Mechanical_keyboard_example.jpg/500px-Mechanical_keyboard_example.jpg'),
+  ('Mini soldering station', 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Soldering_Station_375A%2B.jpg/500px-Soldering_Station_375A%2B.jpg'),
+  ('USB-C hub with HDMI', 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/USB-C_Hubb_5_portar.jpg/500px-USB-C_Hubb_5_portar.jpg'),
+  ('Smart RGB LED strip', 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/RGB_LED_Strip.jpg/500px-RGB_LED_Strip.jpg')
+) as v(title, url) where g.title = v.title and g.image_url is null;

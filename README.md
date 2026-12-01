@@ -13,11 +13,15 @@ A mobile-first shared wishlist. Visitors open the link, tap **Reserve**, type th
 
 ## Managing the wishlist (owner)
 
-1. Open `/admin/` and sign in with the owner email and password.
+1. Open `/admin/` and sign in with the owner email and password. The browser stays signed in.
 2. **Account** tab → change the password the first time you sign in.
-3. **Gifts** tab
-   - **Add gift**: name, category (pick an existing one or type a new one), description, shop link, optional image link, position (lower numbers first).
-   - **Edit** / **Remove** per gift. Removing a gift also removes its reservation.
+3. Go back to the wishlist itself: while signed in it shows **Owner mode**.
+   - **Add gift** (round button, bottom right): photo, name, category chip. Everything else is optional. **Add and start another** keeps the form open for the next one.
+   - **Edit** / **Remove** sit on every card. Remove asks once and offers **Undo** right after (only for gifts nobody reserved; a reservation can’t be brought back).
+   - Photos: **Choose photo** opens the camera or gallery on a phone. The photo is shrunk to 1400 px and stored in the Supabase Storage bucket `gift-photos`. **Paste photo link** works too.
+   - An empty **Where to buy** links to a shopping search for the gift’s name.
+4. **Gifts** tab in `/admin/` does the same from a list with thumbnails and a search box.
+   - Removing a gift also removes its reservation.
    - **Categories** → **Rename** renames a category on every gift at once. Renaming to an existing name merges the two.
 4. **Reserved** tab
    - Every reservation with name and time.
@@ -43,6 +47,8 @@ Authentication → Sign In / Providers → turn off **Allow new users to sign up
 
 Schema, policies and functions: [`supabase/migrations/20261201150000_wishlist_schema.sql`](supabase/migrations/20261201150000_wishlist_schema.sql).
 Initial 48 gifts: [`supabase/migrations/20261201150100_seed_gifts.sql`](supabase/migrations/20261201150100_seed_gifts.sql).
+Photo uploads (owner-only bucket): [`supabase/migrations/20261201190000_gift_photos_bucket.sql`](supabase/migrations/20261201190000_gift_photos_bucket.sql).
+Starter photos: 30 product photos from Wikimedia Commons ([`20261201190100_gift_photos_seed.sql`](supabase/migrations/20261201190100_gift_photos_seed.sql)); attribution in [`src/lib/photoCredits.ts`](src/lib/photoCredits.ts), shown on the site under **Photo credits**.
 
 ---
 

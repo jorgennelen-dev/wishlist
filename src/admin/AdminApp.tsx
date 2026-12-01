@@ -5,6 +5,7 @@ import { useWishlist } from '../hooks/useWishlist';
 import { CategoryIcon, lookFor } from '../lib/categories';
 import type { Gift } from '../lib/types';
 import { Sheet, Spinner, btn, field } from '../components/Sheet';
+import { DeleteGift, GiftForm, draftFrom, newDraft, restoreGift, type GiftDraft } from '../components/GiftEditor';
 
 const client = createAdminClient();
 
@@ -185,14 +186,12 @@ function Dashboard({ email }: { email: string }) {
 
 // ------------------------------------------------------------------ gifts
 
-type Draft = { id?: string; title: string; category: string; description: string; url: string; image_url: string; sort_order: string };
-
-const emptyDraft = (sort: number): Draft => ({ title: '', category: '', description: '', url: '', image_url: '', sort_order: String(sort) });
-
 function GiftsTab({ gifts, notify }: { gifts: Gift[]; notify: (m: string) => void }) {
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<GiftDraft | null>(null);
   const [toDelete, setToDelete] = useState<Gift | null>(null);
   const [rename, setRename] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [undo, setUndo] = useState<Gift | null>(null);
 
   const categories = useMemo(() => {
     const m = new Map<string, number>();
@@ -200,13 +199,81 @@ function GiftsTab({ gifts, notify }: { gifts: Gift[]; notify: (m: string) => voi
     return [...m.entries()];
   }, [gifts]);
 
-  const nextSort = (gifts.reduce((m, g) => Math.max(m, g.sort_order), 0) || 0) + 10;
+  const q = query.trim().toLowerCase();
+  const shown = q ? gifts.filter((g) => `${g.title} ${g.category}`.toLowerCase().includes(q)) : gifts;
+  const noPhoto = gifts.filter((g) => !g.image_url).length;
+
+  async function doUndo() {
+    if (!undo) return;
+    const g = undo;
+    setUndo(null);
+    notify((await restoreGift(client, g)) ? `“${g.title}” is back` : 'Could not undo.');
+  }
 
   return (
     <>
-      <button type="button" className={btn.primary} onClick={() => setDraft(emptyDraft(nextSort))}>
+      <button type="button" className={btn.primary} onClick={() => setDraft(newDraft(gifts))}>
+        <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
         Add gift
       </button>
+      <p className="mt-2 text-center text-[0.875rem] text-muted">
+        Tip: open the wishlist itself while signed in to edit gifts right on their cards.
+      </p>
+
+      {undo && (
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-ink px-4 py-2.5 text-white">
+          <span className="min-w-0 truncate">Removed “{undo.title}”</span>
+          <button type="button" className="shrink-0 rounded-full bg-white/15 px-3 py-1 font-semibold text-sticker" onClick={doUndo}>
+            Undo
+          </button>
+        </div>
+      )}
+
+      <div className="mt-8 flex items-end justify-between gap-3">
+        <h2 className="condensed text-[1.25rem] font-bold">All gifts</h2>
+        {noPhoto > 0 && <p className="text-[0.875rem] text-muted">{noPhoto} without photo</p>}
+      </div>
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Find a gift"
+        aria-label="Find a gift"
+        className={`${field} mt-3`}
+      />
+      <ul className="mt-3 divide-y divide-rule overflow-hidden rounded-[18px] border border-rule bg-surface">
+        {shown.map((g) => (
+          <li key={g.id} className="flex items-center gap-3 px-3 py-2.5">
+            <button type="button" onClick={() => setDraft(draftFrom(g))} className="relative size-14 shrink-0 overflow-hidden rounded-xl" aria-label={`Edit ${g.title}`}>
+              {g.image_url ? (
+                <img src={g.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
+              ) : (
+                <span className="grid size-full place-items-center border border-dashed border-ink-3/30 text-[0.6875rem] font-semibold leading-tight text-ink-3" style={{ background: lookFor(g.category).bg }}>
+                  + photo
+                </span>
+              )}
+            </button>
+            <div className="min-w-0 flex-1">
+              <p className="line-clamp-2 font-semibold leading-snug">{g.title}</p>
+              <p className="truncate text-[0.875rem] text-muted">
+                {g.category}
+                {g.reservation && <> · reserved by {g.reservation.reserved_by}</>}
+              </p>
+            </div>
+            <div className="flex shrink-0">
+              <button type="button" className={`${btn.quiet} px-2.5`} onClick={() => setDraft(draftFrom(g))}>
+                Edit
+              </button>
+              <button type="button" className={`${btn.quiet} px-2.5 text-danger hover:bg-danger/8`} onClick={() => setToDelete(g)}>
+                Remove
+              </button>
+            </div>
+          </li>
+        ))}
+        {shown.length === 0 && <li className="px-4 py-6 text-center text-muted">No gift matches “{query.trim()}”.</li>}
+      </ul>
 
       <h2 className="condensed mt-8 text-[1.25rem] font-bold">Categories</h2>
       <ul className="mt-3 divide-y divide-rule overflow-hidden rounded-[18px] border border-rule bg-surface">
@@ -226,124 +293,18 @@ function GiftsTab({ gifts, notify }: { gifts: Gift[]; notify: (m: string) => voi
         ))}
       </ul>
 
-      <h2 className="condensed mt-8 text-[1.25rem] font-bold">All gifts</h2>
-      <ul className="mt-3 divide-y divide-rule overflow-hidden rounded-[18px] border border-rule bg-surface">
-        {gifts.map((g) => (
-          <li key={g.id} className="px-4 py-3">
-            <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold leading-snug">{g.title}</p>
-                <p className="text-[0.875rem] text-muted">
-                  {g.category}
-                  {g.reservation && <> · reserved by {g.reservation.reserved_by}</>}
-                </p>
-              </div>
-            </div>
-            <div className="mt-1 flex gap-1">
-              <button
-                type="button"
-                className={btn.quiet}
-                onClick={() =>
-                  setDraft({
-                    id: g.id,
-                    title: g.title,
-                    category: g.category,
-                    description: g.description ?? '',
-                    url: g.url ?? '',
-                    image_url: g.image_url ?? '',
-                    sort_order: String(g.sort_order),
-                  })
-                }
-              >
-                Edit
-              </button>
-              <button type="button" className={`${btn.quiet} text-danger hover:bg-danger/8`} onClick={() => setToDelete(g)}>
-                Remove
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      <GiftForm draft={draft} categories={categories.map(([n]) => n)} onClose={() => setDraft(null)} notify={notify} />
-      <DeleteGift gift={toDelete} onClose={() => setToDelete(null)} notify={notify} />
+      <GiftForm client={client} draft={draft} gifts={gifts} onClose={() => setDraft(null)} notify={notify} />
+      <DeleteGift
+        client={client}
+        gift={toDelete}
+        onClose={() => setToDelete(null)}
+        onDeleted={(g) => {
+          notify(`Removed “${g.title}”`);
+          setUndo(g.reservation ? null : g);
+        }}
+      />
       <RenameCategory name={rename} onClose={() => setRename(null)} notify={notify} existing={categories.map(([n]) => n)} />
     </>
-  );
-}
-
-function GiftForm({ draft, categories, onClose, notify }: { draft: Draft | null; categories: string[]; onClose: () => void; notify: (m: string) => void }) {
-  const [d, setD] = useState<Draft | null>(draft);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    setD(draft);
-    setError(null);
-  }, [draft]);
-
-  const set = (k: keyof Draft) => (e: { target: { value: string } }) => setD((p) => (p ? { ...p, [k]: e.target.value } : p));
-
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    if (!d) return;
-    const row = {
-      title: d.title.trim(),
-      category: d.category.trim(),
-      description: d.description.trim() || null,
-      url: d.url.trim() || null,
-      image_url: d.image_url.trim() || null,
-      sort_order: Number.parseInt(d.sort_order, 10) || 0,
-    };
-    if (!row.title || !row.category) return setError('Name and category are required.');
-    for (const [label, v] of [['Link', row.url], ['Image', row.image_url]] as const) {
-      if (v && !/^https?:\/\//i.test(v)) return setError(`${label} must start with https://`);
-    }
-    setBusy(true);
-    setError(null);
-    const q = d.id ? client.from('gifts').update(row).eq('id', d.id).select() : client.from('gifts').insert(row).select();
-    const { data, error: err } = await q;
-    setBusy(false);
-    if (err || !data?.length) return setError(err?.message ?? 'Not saved. Your account may have lost owner access.');
-    notify(d.id ? 'Gift saved' : 'Gift added');
-    onClose();
-  }
-
-  return (
-    <Sheet open={!!draft} onClose={onClose} title={draft?.id ? 'Edit gift' : 'Add gift'} locked={busy}>
-      {d && (
-        <form onSubmit={save} noValidate className="grid gap-4">
-          <Field label="Name" id="g-title">
-            <input id="g-title" required maxLength={200} value={d.title} onChange={set('title')} className={field} />
-          </Field>
-          <Field label="Category" id="g-cat" hint="Pick an existing one or type a new category.">
-            <input id="g-cat" list="g-cat-list" required maxLength={80} value={d.category} onChange={set('category')} className={field} />
-            <datalist id="g-cat-list">
-              {categories.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
-          </Field>
-          <Field label="Description" id="g-desc">
-            <textarea id="g-desc" rows={3} maxLength={1000} value={d.description} onChange={set('description')} className={field} />
-          </Field>
-          <Field label="Link to buy or find it" id="g-url">
-            <input id="g-url" type="url" inputMode="url" value={d.url} onChange={set('url')} className={field} placeholder="https://" />
-          </Field>
-          <Field label="Image link" id="g-img" hint="Optional. A direct link to a product photo.">
-            <input id="g-img" type="url" inputMode="url" value={d.image_url} onChange={set('image_url')} className={field} placeholder="https://" />
-          </Field>
-          <Field label="Position" id="g-sort" hint="Lower numbers appear first.">
-            <input id="g-sort" type="number" inputMode="numeric" value={d.sort_order} onChange={set('sort_order')} className={field} />
-          </Field>
-          <p role="alert" className="min-h-5 text-[0.9375rem] font-medium text-danger">
-            {error}
-          </p>
-          <button type="submit" className={btn.primary} disabled={busy}>
-            {busy ? <Spinner /> : draft?.id ? 'Save changes' : 'Add gift'}
-          </button>
-        </form>
-      )}
-    </Sheet>
   );
 }
 
@@ -356,44 +317,6 @@ function Field({ label, id, hint, children }: { label: string; id: string; hint?
       {children}
       {hint && <p className="mt-1.5 text-[0.875rem] text-muted">{hint}</p>}
     </div>
-  );
-}
-
-function DeleteGift({ gift, onClose, notify }: { gift: Gift | null; onClose: () => void; notify: (m: string) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => setError(null), [gift]);
-  async function go() {
-    if (!gift) return;
-    setBusy(true);
-    const { data, error: err } = await client.from('gifts').delete().eq('id', gift.id).select();
-    setBusy(false);
-    if (err || !data?.length) return setError(err?.message ?? 'Not removed.');
-    notify('Gift removed');
-    onClose();
-  }
-  return (
-    <Sheet open={!!gift} onClose={onClose} title="Remove gift?" locked={busy}>
-      {gift && (
-        <>
-          <p>
-            <strong>{gift.title}</strong> disappears from the wishlist
-            {gift.reservation ? <> and {gift.reservation.reserved_by}’s reservation is removed</> : null}. This can’t be undone.
-          </p>
-          <p role="alert" className="mt-3 min-h-5 text-danger">
-            {error}
-          </p>
-          <div className="mt-3 grid gap-2.5">
-            <button type="button" className={btn.danger} onClick={go} disabled={busy}>
-              {busy ? <Spinner /> : 'Remove gift'}
-            </button>
-            <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>
-              Cancel
-            </button>
-          </div>
-        </>
-      )}
-    </Sheet>
   );
 }
 
