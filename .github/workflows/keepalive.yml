@@ -1,0 +1,31 @@
+# Supabase pauses free projects after about a week without database activity.
+# This job reads one row through the public API every two days so the
+# wishlist stays online between gift seasons.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 6 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Query the database through the public API
+        run: |
+          set -a; . ./.env.production; set +a
+          curl -fsS -o /dev/null -w "HTTP %{http_code}\n" \
+            "$VITE_SUPABASE_URL/rest/v1/gifts?select=id&limit=1" \
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY"
+      # GitHub disables scheduled workflows in repos without activity for 60
+      # days. Re-enabling through the API each run keeps this schedule alive.
+      - name: Keep this schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable keepalive.yml --repo "${{ github.repository }}"
