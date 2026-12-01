@@ -4,16 +4,16 @@
 @theme {
   --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-paper: #eef1f3;
+  --color-paper: #f4f1ec;
   --color-surface: #ffffff;
   --color-ink: #14213d;
   --color-ink-2: #2b3a5c;
   --color-ink-3: #3d4e73;
   --color-muted: #5a6478;
-  --color-rule: #d8dde4;
-  --color-action: #2747d9;
-  --color-action-press: #1d36ad;
-  --color-sticker: #ffd43b;
+  --color-rule: #e2ddd4;
+  --color-action: #14213d;
+  --color-action-press: #2b3a5c;
+  --color-sticker: #ffcf3f;
   --color-sticker-deep: #f2b705;
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
@@ -101,14 +101,29 @@
   transform: translateY(-105%);
 }
 
-/* Header photo stack */
-.collage {
-  transition: rotate 300ms var(--ease-out-quint), scale 300ms var(--ease-out-quint);
+/* Hero: deep navy with two soft glows */
+.hero {
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(96 120 255 / 0.28), transparent 60%),
+    radial-gradient(40rem 24rem at -10% 110%, rgb(255 207 63 / 0.10), transparent 60%),
+    var(--color-ink);
 }
-.collage:hover {
-  rotate: 0deg;
-  scale: 1.05;
-  z-index: 5 !important;
+.progress {
+  transition: width 600ms var(--ease-out-quint);
+}
+
+/* Endless photo strip (content is duplicated, so -50% loops seamlessly) */
+.marquee {
+  animation: marquee 120s linear infinite;
+  padding-left: 1.25rem;
+}
+.marquee:hover {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 /* Reserved sticker */
@@ -205,7 +220,8 @@ dialog.layer[open]::backdrop {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
-  .skeleton {
+  .skeleton,
+  .marquee {
     animation: none;
   }
 }

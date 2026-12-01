@@ -145,13 +145,9 @@ export default function App() {
   }
 
   return (
+    <>
+    <Header gifts={gifts} live={live} onSuggest={onSuggest} onOpen={onOpen} />
     <div className="mx-auto w-full max-w-[72rem] px-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8">
-      <div className="lg:flex lg:items-end lg:gap-12">
-        <div className="max-w-[44rem] lg:flex-1">
-          <Header gifts={gifts} live={live} onSuggest={onSuggest} />
-        </div>
-        {gifts && <Collage gifts={gifts} onOpen={onOpen} />}
-      </div>
 
       {configError ? (
         <Notice title="This wishlist isn’t connected yet" body={configError} />
@@ -233,15 +229,18 @@ export default function App() {
 
             {sections.map((s) => (
               <section key={s.name} className="mb-7 sm:mb-9" aria-labelledby={`cat-${slug(s.name)}`}>
-                <h2 id={`cat-${slug(s.name)}`} className="mb-2.5 flex items-center gap-2.5 px-0.5 sm:mb-3">
+                <h2 id={`cat-${slug(s.name)}`} className="mb-3 flex items-center gap-3 sm:mb-4">
                   <span
-                    className="grid size-7 place-items-center rounded-lg"
+                    className="grid size-9 shrink-0 place-items-center rounded-xl"
                     style={{ background: lookFor(s.name).bg, color: lookFor(s.name).fg }}
                   >
-                    <CategoryIcon category={s.name} className="size-4" />
+                    <CategoryIcon category={s.name} className="size-5" />
                   </span>
-                  <span className="condensed text-[1.25rem] font-bold text-ink">{s.name}</span>
-                  <span className="ml-auto text-[0.9375rem] tabular-nums text-muted">{s.gifts.length}</span>
+                  <span className="condensed text-[1.5rem] font-bold leading-none text-ink sm:text-[1.75rem]">{s.name}</span>
+                  <span className="h-px flex-1 bg-rule" aria-hidden="true" />
+                  <span className="rounded-full bg-surface px-2.5 py-0.5 text-[0.8125rem] font-semibold tabular-nums text-ink-3 ring-1 ring-rule">
+                    {s.gifts.length}
+                  </span>
                 </h2>
                 <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                   {s.gifts.map((g) => (
@@ -347,41 +346,7 @@ export default function App() {
         )}
       </div>
     </div>
-  );
-}
-
-/** A loose stack of gift photos beside the title on wide screens. */
-function Collage({ gifts, onOpen }: { gifts: Gift[]; onOpen: (g: Gift) => void }) {
-  const picks: Gift[] = [];
-  const seen = new Set<string>();
-  for (const g of gifts) {
-    if (!g.image_url || g.reservation || seen.has(g.category)) continue;
-    seen.add(g.category);
-    picks.push(g);
-    if (picks.length === 4) break;
-  }
-  if (picks.length < 3) return null;
-  const spots = [
-    'left-0 top-10 -rotate-6 w-44',
-    'left-36 top-0 rotate-3 w-48',
-    'left-12 top-48 rotate-2 w-40',
-    'left-48 top-52 -rotate-3 w-44',
-  ];
-  return (
-    <div className="relative hidden h-[24rem] w-[24rem] shrink-0 self-center lg:block" aria-label="A few gifts from the list">
-      {picks.map((g, i) => (
-        <button
-          key={g.id}
-          type="button"
-          onClick={() => onOpen(g)}
-          className={`collage absolute ${spots[i]} rounded-2xl bg-white p-2 pb-3 shadow-[0_18px_40px_-20px_rgb(20_33_61/0.55)]`}
-          style={{ zIndex: i === 1 ? 3 : i }}
-        >
-          <img src={g.image_url!} alt="" referrerPolicy="no-referrer" className="aspect-square w-full rounded-xl object-cover" />
-          <span className="mt-2 block truncate px-1 text-left text-[0.8125rem] font-semibold text-ink">{g.title}</span>
-        </button>
-      ))}
-    </div>
+    </>
   );
 }
 

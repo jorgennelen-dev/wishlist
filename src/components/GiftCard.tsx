@@ -26,36 +26,33 @@ function GiftCardInner({ gift, mine, owner, onReserve, onRelease, onOpen, onEdit
 
   return (
     <li
-      className={`card group flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface sm:rounded-[18px] ${
-        reserved ? 'border-rule/70' : 'border-rule'
+      className={`card group flex min-w-0 flex-col overflow-hidden rounded-[20px] bg-surface shadow-[0_1px_2px_rgb(20_33_61/0.06),0_8px_24px_-16px_rgb(20_33_61/0.35)] ring-1 ${
+        reserved ? 'ring-rule/60' : 'ring-rule/80'
       }`}
     >
-      <button
-        type="button"
-        onClick={() => onOpen(gift)}
-        className="relative block w-full overflow-hidden text-left focus-visible:rounded-none"
-        aria-label={`Show ${gift.title}`}
-      >
-        <Photo gift={gift} dim={reserved} />
+      <div className="relative">
+        <Photo gift={gift} dim={reserved} className="aspect-[4/5] sm:aspect-[4/3]" />
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#0b1222]/85 via-[#0b1222]/35 to-transparent" />
+        <button type="button" onClick={() => onOpen(gift)} className="absolute inset-0 rounded-t-[20px]" aria-label={`Show ${gift.title}`} />
+        <h3 className="pointer-events-none absolute inset-x-0 bottom-0 line-clamp-2 p-3 text-[0.9375rem] font-semibold leading-snug text-white drop-shadow-sm sm:p-4 sm:text-[1.125rem]">
+          {gift.title}
+        </h3>
         {reserved && (
-          <span className={`sticker absolute left-2.5 top-2.5 rounded-md bg-sticker px-2 py-1 text-[0.8125rem] font-bold uppercase tracking-wide text-ink ${stamp ? 'sticker-in' : ''}`}>
+          <span className={`sticker pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-sticker px-2 py-1 text-[0.75rem] font-bold uppercase tracking-wide text-ink sm:text-[0.8125rem] ${stamp ? 'sticker-in' : ''}`}>
             Taken
           </span>
         )}
-      </button>
+      </div>
 
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h3 className={`line-clamp-2 text-[0.9375rem] font-semibold leading-snug sm:text-[1.0625rem] ${reserved ? 'text-ink-3' : 'text-ink'}`}>
-          {gift.title}
-        </h3>
+      <div className="flex flex-1 flex-col p-2.5 sm:p-4">
         {gift.description && (
-          <p className="mt-1 line-clamp-2 hidden text-[0.9375rem] leading-snug text-muted sm:block">{gift.description}</p>
+          <p className="mb-3 line-clamp-2 hidden text-[0.9375rem] leading-snug text-muted sm:block">{gift.description}</p>
         )}
 
-        <div className="mt-auto pt-3">
+        <div className="mt-auto">
           {reserved ? (
             <div className="flex min-h-11 items-center gap-1">
-              <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-3 sm:text-[0.9375rem]">
+              <p className="flex min-w-0 flex-1 items-center gap-1.5 pl-1 text-[0.8125rem] font-semibold text-ink-3 sm:text-[0.9375rem]">
                 <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-ok" aria-hidden="true">
                   <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -67,7 +64,7 @@ function GiftCardInner({ gift, mine, owner, onReserve, onRelease, onOpen, onEdit
               <button
                 type="button"
                 onClick={() => onRelease(gift)}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-[0.8125rem] font-semibold hover:bg-action/8 sm:px-3 sm:text-[0.9375rem] ${mine ? 'text-action' : 'text-muted'}`}
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-2.5 text-[0.8125rem] font-semibold hover:bg-paper sm:px-3 sm:text-[0.9375rem] ${mine ? 'text-ink' : 'text-muted'}`}
                 aria-label={`Release reservation for ${gift.title}`}
               >
                 Release
@@ -78,7 +75,7 @@ function GiftCardInner({ gift, mine, owner, onReserve, onRelease, onOpen, onEdit
               <button
                 type="button"
                 onClick={() => onReserve(gift)}
-                className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl bg-action px-2 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-action-press active:bg-action-press sm:min-h-12 sm:text-[1.0625rem]"
+                className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-action px-2 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-action-press active:scale-[0.98] sm:min-h-12 sm:text-[1rem]"
               >
                 Reserve
                 <span className="sr-only">{gift.title}</span>
@@ -88,7 +85,7 @@ function GiftCardInner({ gift, mine, owner, onReserve, onRelease, onOpen, onEdit
                   href={gift.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="grid size-11 shrink-0 place-items-center rounded-xl border border-rule text-ink-3 transition-colors hover:border-action/40 hover:text-action max-[359px]:hidden sm:size-12"
+                  className="grid size-11 shrink-0 place-items-center rounded-full bg-paper text-ink-3 transition-colors hover:bg-sticker hover:text-ink max-[359px]:hidden sm:size-12"
                   aria-label={`Where to buy ${gift.title} (opens a new tab)`}
                   title="Where to buy"
                 >
@@ -103,7 +100,7 @@ function GiftCardInner({ gift, mine, owner, onReserve, onRelease, onOpen, onEdit
         </div>
 
         {owner && (
-          <div className="-mx-3 -mb-3 mt-3 grid grid-cols-2 border-t border-rule sm:-mx-4 sm:-mb-4">
+          <div className="-mx-2.5 -mb-2.5 mt-2.5 grid grid-cols-2 border-t border-rule sm:-mx-4 sm:-mb-4 sm:mt-3">
             <button type="button" onClick={() => onEdit(gift)} className="min-h-11 text-[0.875rem] font-semibold text-action hover:bg-action/6" aria-label={`Edit ${gift.title}`}>
               Edit
             </button>
