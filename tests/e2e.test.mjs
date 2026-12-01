@@ -33,7 +33,8 @@ assert.ok(free.length >= 3, 'need 3 free gifts');
 const [G1, G2, G3] = free;
 const cleanup = []; // [giftId, code]
 
-const browser = await chromium.launch();
+// PW_PROXY: route the browser through an HTTP proxy (CI sandboxes).
+const browser = await chromium.launch(process.env.PW_PROXY ? { proxy: { server: process.env.PW_PROXY } } : {});
 const phoneA = await browser.newContext({ ...devices['iPhone 13'] });
 const phoneB = await browser.newContext({ ...devices['Pixel 7'] });
 const A = await phoneA.newPage();
